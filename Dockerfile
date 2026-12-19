@@ -26,8 +26,17 @@ ENV LT_LOAD_ONLY=en,es,fr \
 # are part of the image and are there the moment it boots.
 # Runs as the app's own user so the packages land in that user's
 # argos-translate folder, where the server looks for them.
+# FIX (Dec 19, first Render deploy failed in 27s): the image keeps
+# argostranslate inside its own virtualenv, so plain `python3` cannot
+# import it (ModuleNotFoundError). The step below finds the venv that
+# actually owns the argostranslate package and uses ITS python.
 USER libretranslate
-RUN python3 -c "\
+RUN set -e; \
+    ARGOS_DIR=$(find / -type d -name argostranslate -path '*site-packages*' 2>/dev/null | head -1); \
+    if [ -z "$ARGOS_DIR" ]; then echo 'argostranslate package not found in image' >&2; exit 1; fi; \
+    VENV=$(echo "$ARGOS_DIR" | sed 's|/lib/python[^/]*/site-packages/.*||'); \
+    echo "using venv: $VENV"; \
+    "$VENV/bin/python" -c "\
 import argostranslate.package as p; \
 langs = 'en,es,fr'.split(','); \
 p.update_package_index(); \
@@ -36,4 +45,5 @@ print('installing', len(pkgs), 'model packages'); \
 [x.install() for x in pkgs]"
 
 # Render injects $PORT (default 10000); LibreTranslate must bind it.
-CMD ["sh", "-c", "libretranslate --host 0.0.0.0 --port ${PORT:-5000} --load-only en,es,fr --threads 1 --update-models false"]
+# Same venv caveat as above: prefer the venv's libretranslate binary.
+CMD ["sh", "-c", "LT=$(command -v libretranslate || echo /app/venv/bin/libretranslate); exec \"$LT\" --host 0.0.0.0 --port ${PORT:-5000} --load-only en,es,fr --threads 1 --update-models false"]
