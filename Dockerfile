@@ -52,4 +52,9 @@ print('installing', len(pkgs), 'model packages'); \
 # arguments: sh -c ...") and the server never started. Clearing the
 # inherited entrypoint lets the shell CMD run as the container command.
 ENTRYPOINT []
-CMD ["sh", "-c", "LT=$(command -v libretranslate || echo /app/venv/bin/libretranslate); exec \"$LT\" --host 0.0.0.0 --port ${PORT:-5000} --load-only en,es,fr --threads 1 --update-models false"]
+# FIX 3 (Dec 19, third deploy): the shell now runs and libretranslate
+# starts, but "--update-models false" killed it — that option is an
+# on/off flag that takes NO value, so "false" was read as an
+# unrecognized argument. The LT_UPDATE_MODELS=false ENV above already
+# carries the setting; the flag is simply dropped from the start line.
+CMD ["sh", "-c", "LT=$(command -v libretranslate || echo /app/venv/bin/libretranslate); exec \"$LT\" --host 0.0.0.0 --port ${PORT:-5000} --load-only en,es,fr --threads 1"]
