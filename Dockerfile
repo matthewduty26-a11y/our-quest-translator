@@ -46,4 +46,10 @@ print('installing', len(pkgs), 'model packages'); \
 
 # Render injects $PORT (default 10000); LibreTranslate must bind it.
 # Same venv caveat as above: prefer the venv's libretranslate binary.
+# FIX 2 (Dec 19, second Render deploy failed at startup): the base image
+# sets its own ENTRYPOINT (the libretranslate launcher), so the CMD array
+# below was passed to libretranslate as ARGUMENTS ("unrecognized
+# arguments: sh -c ...") and the server never started. Clearing the
+# inherited entrypoint lets the shell CMD run as the container command.
+ENTRYPOINT []
 CMD ["sh", "-c", "LT=$(command -v libretranslate || echo /app/venv/bin/libretranslate); exec \"$LT\" --host 0.0.0.0 --port ${PORT:-5000} --load-only en,es,fr --threads 1 --update-models false"]
