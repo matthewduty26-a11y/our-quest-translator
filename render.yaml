@@ -1,0 +1,29 @@
+# Our Quest — self-hosted LibreTranslate (Route C, Dec 19 2026)
+# Blueprint for the translator service. Plan is FREE on purpose:
+# Matthew's instruction was "no new bill". A paid plan here would be
+# a new monthly charge and is NOT part of this package.
+# 3-LANGUAGE BUILD (Matthew's decision, Dec 19 2026): English + Spanish
+# + French only — the measured memory ladder (123 MB idle -> 335 MB es
+# -> 400 MB fr) fits the Free tier's 512 MB. See ADDENDUM.md.
+# Known Free-tier behaviour (Render docs, checked Dec 19 2026):
+#   - 0.1 CPU / 512 MB RAM
+#   - spins down after 15 min without traffic; wake takes ~1 minute
+#     (plus LibreTranslate's own model-load time on the first request)
+#   - ephemeral filesystem (models are baked into the Docker image,
+#     so nothing needs to persist)
+#   - 750 free instance hours/month per workspace (spun-down = 0 used)
+services:
+  - type: web
+    name: our-quest-translator
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    # If the dashboard asks for a region, pick the same region as the
+    # existing activity service (our-quest-activity) so both sit together.
+    envVars:
+      - key: LT_LOAD_ONLY
+        value: en,es,fr
+      - key: LT_UPDATE_MODELS
+        value: "false"
+      - key: LT_THREADS
+        value: "1"
