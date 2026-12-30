@@ -4,22 +4,24 @@
 # (see ../REPORT.md). Docker Hub also offers v1.11.0-cuda; we want the
 # plain CPU one.
 #
-# 3-LANGUAGE BUILD (Matthew's decision, Dec 19 2026): English + Spanish +
-# French ONLY. The nine-language build measured 1.26 GB of RAM in use —
-# far past the Render Free tier's 512 MB. The en/es/fr ladder measured
-# 123 MB idle -> 335 MB (es) -> 400 MB (fr), which fits under 512 MB.
-# See ADDENDUM.md in this folder for exactly what changed.
+# 2-LANGUAGE BUILD (Matthew's decision, Dec 30 2026): English + Thai
+# ONLY. This replaces the Dec 19 en/es/fr build. The Dec 30 measured
+# ladder for en,th (LibreTranslate 1.11.0, --threads 1): 126 MB idle ->
+# 307 MB after en->th -> 407 MB fully warmed both directions, which
+# fits the Render Free tier's 512 MB. Spanish and French are cut;
+# Indonesian and German were measured but not chosen (any pair of
+# added languages overflows the box; Thai is the one Matthew picked).
+# See ADDENDUM-2026-12-30-TH.md in this repo for the swap record.
 FROM libretranslate/libretranslate:v1.11.0
 
-# Only English + Spanish + French.
-ENV LT_LOAD_ONLY=en,es,fr \
+# Only English + Thai.
+ENV LT_LOAD_ONLY=en,th \
     LT_UPDATE_MODELS=false \
     LT_THREADS=1 \
     LT_HOST=0.0.0.0
 
 # Bake the Argos models for those languages INTO the image.
-# The filter below selects exactly 4 packages: en->es, es->en, en->fr,
-# fr->en (~552 MB total, vs ~2.2 GB for the nine-language set).
+# The filter below selects exactly 2 packages: en->th, th->en.
 # Why bake: Render Free services have an ephemeral filesystem — anything
 # downloaded at runtime is lost on every spin-down, and a cold start
 # would re-download the models before answering. Baked in, the models
@@ -38,7 +40,7 @@ RUN set -e; \
     echo "using venv: $VENV"; \
     "$VENV/bin/python" -c "\
 import argostranslate.package as p; \
-langs = 'en,es,fr'.split(','); \
+langs = 'en,th'.split(','); \
 p.update_package_index(); \
 pkgs = [x for x in p.get_available_packages() if x.from_code in langs and x.to_code in langs]; \
 print('installing', len(pkgs), 'model packages'); \
@@ -57,4 +59,4 @@ ENTRYPOINT []
 # on/off flag that takes NO value, so "false" was read as an
 # unrecognized argument. The LT_UPDATE_MODELS=false ENV above already
 # carries the setting; the flag is simply dropped from the start line.
-CMD ["sh", "-c", "LT=$(command -v libretranslate || echo /app/venv/bin/libretranslate); exec \"$LT\" --host 0.0.0.0 --port ${PORT:-5000} --load-only en,es,fr --threads 1"]
+CMD ["sh", "-c", "LT=$(command -v libretranslate || echo /app/venv/bin/libretranslate); exec \"$LT\" --host 0.0.0.0 --port ${PORT:-5000} --load-only en,th --threads 1"]
